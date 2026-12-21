@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unit Converter</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f2f4f7; margin: 0; }
+    .card { max-width: 420px; margin: 60px auto; background: #fff; padding: 24px 28px;
+            border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h1 { margin-top: 0; font-size: 24px; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input, select, button { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; font-size: 15px; }
+    button { margin-top: 18px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    #result { margin-top: 18px; font-size: 18px; min-height: 24px; }
+    .error { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Unit Converter</h1>
+
+    <label for="category">Category</label>
+    <select id="category"></select>
+
+    <label for="value">Value</label>
+    <input id="value" type="text" placeholder="e.g. 10">
+
+    <label for="from_unit">From</label>
+    <select id="from_unit"></select>
+
+    <label for="to_unit">To</label>
+    <select id="to_unit"></select>
+
+    <button id="convert-button">Convert</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // Units come from the server so the page and the API always agree.
+    const units = {{ units | tojson }};
+
+    const categorySelect = document.getElementById("category");
+    const fromSelect = document.getElementById("from_unit");
+    const toSelect = document.getElementById("to_unit");
+    const resultBox = document.getElementById("result");
+
+    function fillUnitLists() {
+      const unitList = units[categorySelect.value];
+      fromSelect.innerHTML = "";
+      toSelect.innerHTML = "";
+      unitList.forEach(function (unit) {
+        fromSelect.add(new Option(unit, unit));
+        toSelect.add(new Option(unit, unit));
+      });
+      if (unitList.length > 1) toSelect.selectedIndex = 1;
+    }
+
+    Object.keys(units).forEach(function (category) {
+      categorySelect.add(new Option(category, category));
+    });
+    categorySelect.addEventListener("change", fillUnitLists);
+    fillUnitLists();
+
+    document.getElementById("convert-button").addEventListener("click", async function () {
+      const body = {
+        category: categorySelect.value,
+        value: document.getElementById("value").value,
+        from_unit: fromSelect.value,
+        to_unit: toSelect.value
+      };
+      const response = await fetch("/convert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await response.json();
+      if (response.ok) {
+        resultBox.className = "";
+        resultBox.textContent = `${data.value} ${data.from_unit} = ${data.result} ${data.to_unit}`;
+      } else {
+        resultBox.className = "error";
+        resultBox.textContent = `Error ${data.status}: ${data.error}`;
+      }
+    });
+  </script>
+</body>
+</html>
