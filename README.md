@@ -1,12 +1,12 @@
-# Unit Converter – From Code to Production
+﻿# Unit Converter â€“ From Code to Production
 
 ESOF401 individual term project.
 
-A small Flask website that converts **kilometers ↔ miles**, **kilograms ↔ pounds** and
-**Celsius ↔ Fahrenheit**. It is tested with pytest, packaged with Docker, built by a
+A small Flask website that converts **kilometers â†” miles**, **kilograms â†” pounds** and
+**Celsius â†” Fahrenheit**. It is tested with pytest, packaged with Docker, built by a
 GitHub Actions pipeline, and monitored with Prometheus and Grafana.
 
-![CI](../../actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/haythamalkamel1-spec/esof401-unit-converter/actions/workflows/ci.yml/badge.svg)](https://github.com/haythamalkamel1-spec/esof401-unit-converter/actions/workflows/ci.yml)
 
 ## Architecture
 
@@ -15,7 +15,7 @@ flowchart LR
     user[Browser] -- "HTTP :5000" --> app
     traffic[generate_traffic.py] -- "200 and 400 requests" --> app
     subgraph compose[Docker Compose network]
-        app["Flask app (gunicorn)<br/>/ · /health · /convert · /metrics"]
+        app["Flask app (gunicorn)<br/>/ Â· /health Â· /convert Â· /metrics"]
         prom["Prometheus :9090"]
         graf["Grafana :3000"]
         prom -- "scrape app:5000/metrics every 5s" --> app
@@ -36,7 +36,7 @@ flowchart LR
 Unit codes: `km`, `mi`, `kg`, `lb`, `c`, `f`.
 Zero and negative values are accepted. Invalid input returns **HTTP 400** with a JSON message:
 missing parameter, value that is not a number, unknown unit, or incompatible units
-(for example `km` → `kg`).
+(for example `km` â†’ `kg`).
 
 Logs are JSON lines with the levels `INFO`, `WARNING` and `ERROR`:
 
@@ -47,13 +47,13 @@ Logs are JSON lines with the levels `INFO`, `WARNING` and `ERROR`:
 ## Requirements
 
 - Git
-- Docker Desktop (includes Docker Compose) – for the full system
-- Python 3.11 – only to run the tests or the app without Docker
+- Docker Desktop (includes Docker Compose) â€“ for the full system
+- Python 3.11 â€“ only to run the tests or the app without Docker
 
 ## Run everything with Docker Compose
 
 ```powershell
-git clone https://github.com/<your-account>/esof401-unit-converter.git
+git clone https://github.com/haythamalkamel1-spec/esof401-unit-converter.git
 cd esof401-unit-converter
 docker compose up --build
 ```
@@ -61,7 +61,7 @@ docker compose up --build
 | Service | URL | Notes |
 |---------|-----|-------|
 | Website | http://localhost:5000 | |
-| Prometheus | http://localhost:9090 | Status → Targets shows `unit-converter` UP |
+| Prometheus | http://localhost:9090 | Status â†’ Targets shows `unit-converter` UP |
 | Grafana | http://localhost:3000 | login `admin` / `admin` (local only), dashboard **ESOF401 Unit Converter Monitoring** |
 
 To use your own Grafana password, copy `.env.example` to `.env` and edit it before
@@ -96,9 +96,9 @@ Run the app without Docker: `python -m app.main`, then open http://localhost:500
 
 `.github/workflows/ci.yml` runs on every push and pull request:
 
-1. **build** – installs dependencies, checks that the app loads, validates `docker-compose.yml`.
-2. **test** – runs `pytest`. If a test fails, the pipeline stops here.
-3. **package** – builds the Docker image, starts the full Compose stack, generates traffic,
+1. **build** â€“ installs dependencies, checks that the app loads, validates `docker-compose.yml`.
+2. **test** â€“ runs `pytest`. If a test fails, the pipeline stops here.
+3. **package** â€“ builds the Docker image, starts the full Compose stack, generates traffic,
    checks Prometheus and Grafana, and uploads the image as a pipeline artifact.
 
 ## Project structure
