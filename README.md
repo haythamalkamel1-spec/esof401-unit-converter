@@ -1,6 +1,6 @@
 # Unit Converter – From Code to Production
 
-ESOF401 individual term project.
+ESOF401 individual term project by **Haithm Alkamel**.
 
 A small Flask website that converts **kilometers ↔ miles**, **kilograms ↔ pounds** and
 **Celsius ↔ Fahrenheit**. It is tested with pytest, packaged with Docker, built by a
@@ -62,7 +62,7 @@ docker compose up --build
 |---------|-----|-------|
 | Website | http://localhost:5000 | |
 | Prometheus | http://localhost:9090 | Status → Targets shows `unit-converter` UP |
-| Grafana | http://localhost:3000 | login `admin` / `admin` (local only), dashboard **ESOF401 Unit Converter Monitoring** |
+| Grafana | http://localhost:3000 | login `admin` / `admin` (local only), dashboard **ESOF401 Unit Converter Monitoring - Haithm Alkamel** |
 
 To use your own Grafana password, copy `.env.example` to `.env` and edit it before
 starting. `.env` is ignored by Git.
