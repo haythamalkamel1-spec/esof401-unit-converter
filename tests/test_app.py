@@ -114,6 +114,12 @@ def test_incompatible_units_return_400(client):
     assert "Incompatible" in response.get_json()["error"]
 
 
+def test_value_too_large_returns_400(client):
+    response = client.get("/convert?value=1e308&from=c&to=f")
+    assert response.status_code == 400
+    assert "too large" in response.get_json()["error"]
+
+
 def test_unknown_unit_returns_400(client):
     response = client.get("/convert?value=10&from=km&to=yard")
     assert response.status_code == 400

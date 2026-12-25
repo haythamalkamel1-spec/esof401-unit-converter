@@ -109,6 +109,10 @@ def convert_units():
         logger.warning("Conversion rejected", extra={"details": {"reason": str(error)}})
         return error_response(str(error), 400)
 
+    if not math.isfinite(result):
+        logger.warning("Result too large", extra={"details": {"value": raw_value}})
+        return error_response("The value is too large to convert.", 400)
+
     logger.info(
         "Conversion succeeded",
         extra={"details": {"value": value, "from": from_unit, "to": to_unit, "result": result}},
