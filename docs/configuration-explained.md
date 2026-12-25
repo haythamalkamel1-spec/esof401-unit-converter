@@ -49,7 +49,7 @@ Inside the Compose network, containers find each other by **service name**: `app
 | `needs: build`, `needs: test` | Order the stages build → test → package. A failing test stops the image build. |
 | `pytest -v` | Run all tests. |
 | `docker compose up -d --build` + `check_monitoring.py` | Start the whole system in CI and prove Prometheus and Grafana work with real data. |
-| `actions/upload-artifact@v5` | Save the Docker image on the run page. |
+| `actions/upload-artifact@v6` | Save the Docker image on the run page. |
 
 ## .gitignore / .dockerignore
 `.env`, virtual environments, caches and logs are never committed. `.dockerignore` keeps tests,

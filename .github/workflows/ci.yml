@@ -81,7 +81,7 @@ jobs:
         run: docker save esof401-unit-converter:${{ github.sha }} | gzip > unit-converter-image.tar.gz
 
       - name: Upload the image as a pipeline artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: unit-converter-docker-image
           path: unit-converter-image.tar.gz
