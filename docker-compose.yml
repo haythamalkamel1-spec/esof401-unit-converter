@@ -2,15 +2,14 @@ services:
   # ---- Flask application ----
   app:
     build: .                      # build the image from the Dockerfile in this folder
-    container_name: unit-converter
+    image: esof401-unit-converter:local
     ports:
       - "5000:5000"               # host port : container port
     restart: unless-stopped
 
-  # ---- Prometheus: collects metrics from the app ----
+  # ---- Prometheus: collects metrics from the app every 5 seconds ----
   prometheus:
     image: prom/prometheus:v2.53.0          # fixed version = reproducible
-    container_name: prometheus
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
@@ -19,14 +18,14 @@ services:
       - app
     restart: unless-stopped
 
-  # ---- Grafana: draws dashboards from Prometheus data ----
+  # ---- Grafana: dashboards built from Prometheus data ----
   grafana:
     image: grafana/grafana:11.1.0
-    container_name: grafana
     environment:
-      # Read from the local .env file (never committed to Git).
+      # Optional: put your own values in a local .env file (never committed).
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro

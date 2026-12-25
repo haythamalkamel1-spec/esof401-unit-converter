@@ -1,3 +1,6 @@
+import json
+import logging
+
 import pytest
 
 from app.converter import ConversionError, convert
@@ -11,42 +14,50 @@ def client():
         yield test_client
 
 
-# ---- Conversion logic ----
-def test_distance_km_to_m():
-    assert convert("distance", 1, "km", "m") == 1000
+# ---------- Conversion logic ----------
+@pytest.mark.parametrize(
+    "value, from_unit, to_unit, expected",
+    [
+        (10, "km", "mi", 6.2137),
+        (1, "mi", "km", 1.6093),
+        (1, "kg", "lb", 2.2046),
+        (10, "lb", "kg", 4.5359),
+        (100, "c", "f", 212),
+        (212, "f", "c", 100),
+    ],
+)
+def test_valid_conversions_both_directions(value, from_unit, to_unit, expected):
+    assert convert(value, from_unit, to_unit) == pytest.approx(expected, abs=1e-4)
 
 
-def test_distance_mi_to_km():
-    assert convert("distance", 1, "mi", "km") == pytest.approx(1.609344)
+def test_zero_values():
+    assert convert(0, "km", "mi") == 0
+    assert convert(0, "kg", "lb") == 0
+    assert convert(0, "c", "f") == 32
 
 
-def test_weight_kg_to_lb():
-    assert convert("weight", 1, "kg", "lb") == pytest.approx(2.204623, rel=1e-6)
+def test_negative_temperatures():
+    assert convert(-40, "c", "f") == -40
+    assert convert(-10, "c", "f") == 14
+    assert convert(-4, "f", "c") == -20
 
 
-def test_temperature_c_to_f():
-    assert convert("temperature", 100, "c", "f") == 212
+def test_incompatible_units_raise_error():
+    with pytest.raises(ConversionError, match="Incompatible"):
+        convert(5, "km", "kg")
 
 
-def test_temperature_f_to_k():
-    assert convert("temperature", 32, "f", "k") == pytest.approx(273.15)
+def test_unknown_unit_raises_error():
+    with pytest.raises(ConversionError, match="Unknown unit"):
+        convert(5, "km", "parsec")
 
 
-def test_temperature_below_absolute_zero():
-    with pytest.raises(ConversionError):
-        convert("temperature", -300, "c", "k")
-
-
-def test_unknown_category():
-    with pytest.raises(ConversionError):
-        convert("volume", 1, "l", "ml")
-
-
-# ---- HTTP endpoints ----
+# ---------- HTTP endpoints ----------
 def test_index_page(client):
     response = client.get("/")
     assert response.status_code == 200
     assert b"Unit Converter" in response.data
+    assert b"swap-button" in response.data
 
 
 def test_health(client):
@@ -55,51 +66,57 @@ def test_health(client):
     assert response.get_json() == {"status": "ok"}
 
 
-def test_convert_get_success(client):
-    response = client.get("/convert?category=distance&value=5&from_unit=km&to_unit=m")
+def test_convert_10_km_to_miles(client):
+    response = client.get("/convert?value=10&from=km&to=mi")
     assert response.status_code == 200
-    assert response.get_json()["result"] == 5000
+    data = response.get_json()
+    assert data["result"] == pytest.approx(6.2137, abs=1e-4)
+    assert data["unit"] == "miles"
 
 
-def test_convert_post_success(client):
-    response = client.post(
-        "/convert",
-        json={"category": "weight", "value": 1000, "from_unit": "g", "to_unit": "kg"},
-    )
+def test_convert_0_celsius_to_fahrenheit(client):
+    response = client.get("/convert?value=0&from=c&to=f")
     assert response.status_code == 200
-    assert response.get_json()["result"] == 1
+    assert response.get_json()["result"] == 32
 
 
-def test_convert_missing_field(client):
-    response = client.get("/convert?category=distance&value=5&from_unit=km")
+def test_convert_negative_temperature(client):
+    response = client.get("/convert?value=-40&from=f&to=c")
+    assert response.status_code == 200
+    assert response.get_json()["result"] == -40
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "/convert?from=km&to=mi",          # value missing
+        "/convert?value=&from=km&to=mi",   # value empty
+        "/convert?value=10&to=mi",         # from missing
+        "/convert?value=10&from=km",       # to missing
+    ],
+)
+def test_missing_values_return_400(client, query):
+    response = client.get(query)
     assert response.status_code == 400
-    assert "to_unit" in response.get_json()["error"]
+    assert "Missing" in response.get_json()["error"]
 
 
-def test_convert_value_not_a_number(client):
-    response = client.get("/convert?category=distance&value=abc&from_unit=km&to_unit=m")
+@pytest.mark.parametrize("bad_value", ["abc", "10km", "nan", "inf"])
+def test_non_numeric_value_returns_400(client, bad_value):
+    response = client.get(f"/convert?value={bad_value}&from=km&to=mi")
     assert response.status_code == 400
+    assert "not a valid number" in response.get_json()["error"]
 
 
-def test_convert_unknown_unit(client):
-    response = client.get("/convert?category=distance&value=1&from_unit=km&to_unit=parsec")
+def test_incompatible_units_return_400(client):
+    response = client.get("/convert?value=10&from=km&to=lb")
     assert response.status_code == 400
+    assert "Incompatible" in response.get_json()["error"]
 
 
-def test_convert_invalid_json(client):
-    response = client.post("/convert", data="not json", content_type="application/json")
+def test_unknown_unit_returns_400(client):
+    response = client.get("/convert?value=10&from=km&to=yard")
     assert response.status_code == 400
-
-
-def test_unknown_route_returns_404(client):
-    response = client.get("/does-not-exist")
-    assert response.status_code == 404
-    assert response.get_json()["status"] == 404
-
-
-def test_wrong_method_returns_405(client):
-    response = client.delete("/convert")
-    assert response.status_code == 405
 
 
 def test_metrics_endpoint(client):
@@ -108,3 +125,24 @@ def test_metrics_endpoint(client):
     assert response.status_code == 200
     assert b"http_requests_total" in response.data
     assert b"http_request_duration_seconds" in response.data
+
+
+def test_logs_are_json(client, capsys):
+    client.get("/convert?value=10&from=km&to=mi")
+    client.get("/convert?value=abc&from=km&to=mi")
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
+    levels = {json.loads(line)["level"] for line in lines}
+    assert {"INFO", "WARNING"} <= levels
+
+
+def test_unexpected_error_logged_as_error(client, monkeypatch, capsys):
+    def broken_convert(*args):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("app.main.convert", broken_convert)
+    monkeypatch.setitem(app.config, "TESTING", False)  # let the error handler run
+    monkeypatch.setitem(app.config, "PROPAGATE_EXCEPTIONS", False)
+    response = client.get("/convert?value=1&from=km&to=mi")
+    assert response.status_code == 500
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
+    assert any(json.loads(line)["level"] == "ERROR" for line in lines)

@@ -1,27 +1,24 @@
 # AI Assistance Statement
 
-Tool used: **Claude Code** (Anthropic, model Claude Opus 5.5), desktop app on Windows.
-Date: December 2026.
+Tool: **Claude Code** (Anthropic, model Claude Opus 5.5) in the Claude desktop app on Windows, December 2026.
 
 ## What the AI assistant did
+- Checked the installed software (Python, Git, GitHub CLI, Docker) and the GitHub login state.
+- Installed the portable GitHub CLI from the official GitHub release (checksum verified).
+- Wrote the application code (`app/`), the HTML/CSS/JavaScript page, the pytest tests,
+  `Dockerfile`, `docker-compose.yml`, Prometheus and Grafana configuration, the CI workflow,
+  the traffic and monitoring-check scripts, and this documentation.
+- Ran the tests locally, ran the site and tested it in a browser (desktop and mobile width),
+  and fixed a logging issue found by the tests.
+- Created the GitHub repository with GitHub CLI, pushed the code, and followed the GitHub
+  Actions run.
 
-- Checked which required software was installed on my computer.
-- Generated the first version of the application code (`app/`), tests (`tests/`),
-  `Dockerfile`, `docker-compose.yml`, Prometheus and Grafana configuration,
-  the GitHub Actions workflow, the traffic script, and the documentation drafts in `docs/`.
-- Ran the pytest suite locally (18 tests passed on the first run).
-- Explained each command and configuration line.
+## What the student did
+- Gave the requirements and approved the work.
+- Logged in to GitHub in the browser (the assistant never saw a password or token).
+- *(Add here everything you reviewed, changed or ran yourself.)*
 
-## What I did myself
-
-> Fill this in honestly before submitting, for example:
-> - Installed Docker Desktop and GitHub CLI and logged in to GitHub.
-> - Read and checked every file, and changed ... (list your own changes).
-> - Ran Docker Compose, generated traffic, and took all screenshots myself.
-> - Verified the GitHub Actions run.
-> - Wrote the final Word report in my own words.
-
-## Verification
-
-All results in the report (test output, pipeline runs, dashboard screenshots) come from real
-runs on my machine and my GitHub account. Nothing was fabricated.
+## Honesty note
+Docker was not installed on the development laptop, so the Docker / Prometheus / Grafana stack
+was verified inside GitHub Actions (job `package`), not on the laptop. All screenshots and test
+outputs in `docs/screenshots/` come from real runs.

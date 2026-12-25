@@ -1,0 +1,36 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.2, pluggy-1.7.0 -- C:\temp\claude\s\147758559490\scratchpad\venv\Scripts\python.exe
+configfile: pytest.ini
+testpaths: tests
+collecting ... collected 28 items
+
+tests/test_app.py::test_valid_conversions_both_directions[10-km-mi-6.2137] PASSED [  3%]
+tests/test_app.py::test_valid_conversions_both_directions[1-mi-km-1.6093] PASSED [  7%]
+tests/test_app.py::test_valid_conversions_both_directions[1-kg-lb-2.2046] PASSED [ 10%]
+tests/test_app.py::test_valid_conversions_both_directions[10-lb-kg-4.5359] PASSED [ 14%]
+tests/test_app.py::test_valid_conversions_both_directions[100-c-f-212] PASSED [ 17%]
+tests/test_app.py::test_valid_conversions_both_directions[212-f-c-100] PASSED [ 21%]
+tests/test_app.py::test_zero_values PASSED                               [ 25%]
+tests/test_app.py::test_negative_temperatures PASSED                     [ 28%]
+tests/test_app.py::test_incompatible_units_raise_error PASSED            [ 32%]
+tests/test_app.py::test_unknown_unit_raises_error PASSED                 [ 35%]
+tests/test_app.py::test_index_page PASSED                                [ 39%]
+tests/test_app.py::test_health PASSED                                    [ 42%]
+tests/test_app.py::test_convert_10_km_to_miles PASSED                    [ 46%]
+tests/test_app.py::test_convert_0_celsius_to_fahrenheit PASSED           [ 50%]
+tests/test_app.py::test_convert_negative_temperature PASSED              [ 53%]
+tests/test_app.py::test_missing_values_return_400[/convert?from=km&to=mi] PASSED [ 57%]
+tests/test_app.py::test_missing_values_return_400[/convert?value=&from=km&to=mi] PASSED [ 60%]
+tests/test_app.py::test_missing_values_return_400[/convert?value=10&to=mi] PASSED [ 64%]
+tests/test_app.py::test_missing_values_return_400[/convert?value=10&from=km] PASSED [ 67%]
+tests/test_app.py::test_non_numeric_value_returns_400[abc] PASSED        [ 71%]
+tests/test_app.py::test_non_numeric_value_returns_400[10km] PASSED       [ 75%]
+tests/test_app.py::test_non_numeric_value_returns_400[nan] PASSED        [ 78%]
+tests/test_app.py::test_non_numeric_value_returns_400[inf] PASSED        [ 82%]
+tests/test_app.py::test_incompatible_units_return_400 PASSED             [ 85%]
+tests/test_app.py::test_unknown_unit_returns_400 PASSED                  [ 89%]
+tests/test_app.py::test_metrics_endpoint PASSED                          [ 92%]
+tests/test_app.py::test_logs_are_json PASSED                             [ 96%]
+tests/test_app.py::test_unexpected_error_logged_as_error PASSED          [100%]
+
+============================= 28 passed in 0.62s ==============================

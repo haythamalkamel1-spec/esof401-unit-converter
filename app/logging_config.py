@@ -21,8 +21,20 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(log_entry)
 
 
+class StdoutHandler(logging.StreamHandler):
+    """Always writes to the current sys.stdout (also works when tests replace it)."""
+
+    @property
+    def stream(self):
+        return sys.stdout
+
+    @stream.setter
+    def stream(self, value):
+        pass
+
+
 def setup_logging():
-    handler = logging.StreamHandler(sys.stdout)
+    handler = StdoutHandler()
     handler.setFormatter(JsonFormatter())
 
     logger = logging.getLogger("unit_converter")

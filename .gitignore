@@ -21,3 +21,8 @@ Thumbs.db
 
 # Built Docker image archives
 *.tar.gz
+
+# Local screenshots scratch and logs
+*.log
+htmlcov/
+.coverage

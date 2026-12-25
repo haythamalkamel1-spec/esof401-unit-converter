@@ -1,12 +1,20 @@
-"""Flask web application for the Unit Converter project."""
+"""Flask web application for the Unit Converter project.
 
+Routes (only four):
+  GET /         web page
+  GET /health   application status as JSON
+  GET /convert  ?value=10&from=km&to=mi  -> JSON result
+  GET /metrics  Prometheus metrics
+"""
+
+import math
 import time
 
 from flask import Flask, Response, g, jsonify, render_template, request
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from werkzeug.exceptions import HTTPException
 
-from app.converter import SUPPORTED_UNITS, ConversionError, convert
+from app.converter import UNIT_CATEGORY, UNIT_NAMES, ConversionError, convert
 from app.logging_config import setup_logging
 
 app = Flask(__name__)
@@ -25,9 +33,9 @@ REQUEST_DURATION = Histogram(
 )
 
 
-def _endpoint_label():
-    # Use the route pattern (e.g. "/convert"), not the raw URL,
-    # so random URLs do not create unlimited metric labels.
+def endpoint_label():
+    # Use the route pattern, not the raw URL, so unknown URLs
+    # do not create an unlimited number of metric labels.
     return request.url_rule.rule if request.url_rule else "unknown"
 
 
@@ -38,8 +46,8 @@ def start_timer():
 
 @app.after_request
 def record_metrics(response):
-    endpoint = _endpoint_label()
-    if endpoint != "/metrics":
+    endpoint = endpoint_label()
+    if endpoint != "/metrics":  # do not count Prometheus' own scrapes
         duration = time.perf_counter() - g.get("start_time", time.perf_counter())
         REQUEST_COUNT.labels(request.method, endpoint, str(response.status_code)).inc()
         REQUEST_DURATION.labels(endpoint).observe(duration)
@@ -52,10 +60,7 @@ def error_response(message, status_code):
 
 @app.errorhandler(HTTPException)
 def handle_http_error(error):
-    logger.warning(
-        "HTTP error",
-        extra={"details": {"path": request.path, "status": error.code}},
-    )
+    logger.warning("HTTP error", extra={"details": {"path": request.path, "status": error.code}})
     return error_response(error.description, error.code)
 
 
@@ -63,88 +68,63 @@ def handle_http_error(error):
 def handle_unexpected_error(error):
     logger.error(
         "Unexpected server error",
-        extra={"details": {"path": request.path, "error": str(error)}},
+        extra={"details": {"path": request.path, "error": repr(error)}},
     )
     return error_response("Internal server error", 500)
 
 
 # ---- Routes ----
-@app.route("/")
+@app.get("/")
 def index():
-    return render_template("index.html", units=SUPPORTED_UNITS)
+    return render_template("index.html", unit_category=UNIT_CATEGORY, unit_names=UNIT_NAMES)
 
 
-@app.route("/health")
+@app.get("/health")
 def health():
     return jsonify({"status": "ok"})
 
 
-@app.route("/convert", methods=["GET", "POST"])
+@app.get("/convert")
 def convert_units():
-    # Accept JSON body (POST) or query string (GET).
-    if request.method == "POST":
-        data = request.get_json(silent=True)
-        if data is None:
-            logger.warning("Request body is not valid JSON")
-            return error_response("Request body must be valid JSON", 400)
-    else:
-        data = request.args
+    raw_value = request.args.get("value", "").strip()
+    from_unit = request.args.get("from", "").strip().lower()
+    to_unit = request.args.get("to", "").strip().lower()
 
-    category = data.get("category")
-    from_unit = data.get("from_unit")
-    to_unit = data.get("to_unit")
-    raw_value = data.get("value")
-
-    missing = [
-        name
-        for name, field in [
-            ("category", category),
-            ("value", raw_value),
-            ("from_unit", from_unit),
-            ("to_unit", to_unit),
-        ]
-        if field in (None, "")
-    ]
+    missing = [name for name, field in (("value", raw_value), ("from", from_unit), ("to", to_unit)) if not field]
     if missing:
-        logger.warning("Missing fields", extra={"details": {"missing": missing}})
-        return error_response(f"Missing required fields: {', '.join(missing)}", 400)
+        logger.warning("Missing parameters", extra={"details": {"missing": missing}})
+        return error_response(f"Missing required parameter(s): {', '.join(missing)}.", 400)
 
     try:
         value = float(raw_value)
-    except (TypeError, ValueError):
-        logger.warning("Value is not a number", extra={"details": {"value": str(raw_value)}})
-        return error_response("Value must be a number", 400)
+    except ValueError:
+        value = None
+    if value is None or not math.isfinite(value):
+        logger.warning("Invalid number", extra={"details": {"value": raw_value}})
+        return error_response(f"'{raw_value}' is not a valid number.", 400)
 
     try:
-        result = convert(str(category), value, str(from_unit), str(to_unit))
+        result = convert(value, from_unit, to_unit)
     except ConversionError as error:
         logger.warning("Conversion rejected", extra={"details": {"reason": str(error)}})
         return error_response(str(error), 400)
 
     logger.info(
         "Conversion succeeded",
-        extra={
-            "details": {
-                "category": category,
-                "from_unit": from_unit,
-                "to_unit": to_unit,
-                "value": value,
-                "result": result,
-            }
-        },
+        extra={"details": {"value": value, "from": from_unit, "to": to_unit, "result": result}},
     )
     return jsonify(
         {
-            "category": category,
             "value": value,
-            "from_unit": from_unit,
-            "to_unit": to_unit,
+            "from": from_unit,
+            "to": to_unit,
             "result": result,
+            "unit": UNIT_NAMES[to_unit],
         }
     )
 
 
-@app.route("/metrics")
+@app.get("/metrics")
 def metrics():
     return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
 

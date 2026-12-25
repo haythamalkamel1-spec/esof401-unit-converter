@@ -11,3 +11,5 @@ docs/
 grafana/
 prometheus/
 scripts/
+requirements-dev.txt
+*.md

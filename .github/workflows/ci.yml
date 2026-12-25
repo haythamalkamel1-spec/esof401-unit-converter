@@ -1,14 +1,12 @@
 name: CI
 
-# Run the pipeline on every push and pull request to main.
+# Run on every push and every pull request.
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
 
 jobs:
-  # Stage 1: build (install dependencies and check the code imports)
+  # ---------- Stage 1: build ----------
   build:
     runs-on: ubuntu-latest
     steps:
@@ -24,10 +22,13 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Check the application can be imported
-        run: python -c "from app.main import app; print('App loaded:', app.name)"
+      - name: Check that the application loads
+        run: python -c "from app.main import app; print('Routes:', sorted(r.rule for r in app.url_map.iter_rules()))"
 
-  # Stage 2: test (runs only if build succeeded)
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+  # ---------- Stage 2: test (runs only if build passed) ----------
   test:
     needs: build
     runs-on: ubuntu-latest
@@ -40,13 +41,13 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
       - name: Run pytest
         run: pytest -v
 
-  # Stage 3: package the Docker image (runs only if tests passed)
-  docker:
+  # ---------- Stage 3: package (runs only if tests passed) ----------
+  package:
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -55,19 +56,28 @@ jobs:
       - name: Build the Docker image
         run: docker build -t esof401-unit-converter:${{ github.sha }} .
 
-      - name: Smoke test the container
-        run: |
-          docker run -d --name smoke -p 5000:5000 esof401-unit-converter:${{ github.sha }}
-          for attempt in $(seq 1 15); do
-            if curl -fs http://localhost:5000/health; then break; fi
-            sleep 2
-          done
-          curl -fs http://localhost:5000/health
-          curl -fs "http://localhost:5000/convert?category=distance&value=1&from_unit=km&to_unit=m"
-          docker logs smoke
-          docker rm -f smoke
+      - name: Start app, Prometheus and Grafana with Docker Compose
+        run: docker compose up -d --build
 
-      - name: Save the image as a file
+      - name: Generate successful and invalid requests
+        run: |
+          for attempt in $(seq 1 20); do curl -fs http://localhost:5000/health && break; sleep 2; done
+          python3 scripts/generate_traffic.py --rounds 10 --delay 0.5
+
+      - name: Check Prometheus target and Grafana data
+        run: |
+          sleep 10
+          python3 scripts/check_monitoring.py
+
+      - name: Show container logs
+        if: always()
+        run: docker compose logs --tail=40
+
+      - name: Stop the services
+        if: always()
+        run: docker compose down -v
+
+      - name: Save the Docker image as a file
         run: docker save esof401-unit-converter:${{ github.sha }} | gzip > unit-converter-image.tar.gz
 
       - name: Upload the image as a pipeline artifact
